@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="mainHtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pareto Elite Pro - Mohamed Bouhsini</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { 'cairo': ['Cairo', 'sans-serif'], 'inter': ['Inter', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.4); }
+        .dark .glass { background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(255, 255, 255, 0.05); }
+        body { background: radial-gradient(circle at top right, #f1f5f9, #cbd5e1); min-height: 100vh; }
+        .dark body { background: radial-gradient(circle at top right, #0f172a, #020617); }
+    </style>
+</head>
+<body class="p-4 md:p-8 font-cairo text-slate-800 dark:text-slate-100">
+
+<div class="max-w-7xl mx-auto">
+    <nav class="glass mb-8 px-6 py-4 rounded-[2.5rem] shadow-2xl flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white text-xl font-black shadow-lg">MB</div>
+            <div>
+                <h1 class="text-xl font-black">Pareto Master Elite</h1>
+                <p class="text-[10px] text-indigo-500 font-bold uppercase tracking-widest">Architect: Mohamed Bouhsini</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <select id="langSwitcher" onchange="changeLanguage(this.value)" class="bg-transparent border-none text-xs font-bold cursor-pointer outline-none">
+                <option value="ar">العربية</option>
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+            </select>
+            <button onclick="toggleDarkMode()" class="p-2 glass rounded-xl">🌓</button>
+            <button onclick="exportFullReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl text-xs font-black shadow-lg transition-all active:scale-95 flex items-center gap-2">
+                📥 <span>تحميل التقرير (Excel)</span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <aside class="lg:col-span-4 space-y-6">
+            <div class="glass p-8 rounded-[2.5rem] shadow-xl">
+                <h3 id="txt-input-title" class="font-bold mb-6 border-r-4 border-indigo-500 pr-3">إدخال البيانات</h3>
+                <div id="input-container" class="space-y-3 mb-6 max-h-[350px] overflow-y-auto pr-2"></div>
+                <div class="space-y-3">
+                    <button onclick="addRow()" class="w-full py-3 rounded-xl border-2 border-dashed border-slate-300 text-slate-400 font-bold hover:text-indigo-500 hover:border-indigo-500 transition">+ صف جديد</button>
+                    <button id="btn-sample" onclick="loadSampleData()" class="w-full text-[10px] font-black text-amber-500 uppercase tracking-widest hover:underline">تحميل قالب تجريبي</button>
+                    <button onclick="processData()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-xl hover:bg-indigo-700 transition">تحديث الرسم والجدول</button>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-[2.5rem] border-t-4 border-indigo-600 bg-white/40">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-12 h-12 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold shadow-md">MB</div>
+                    <div><h4 class="font-black text-sm">Mohamed Bouhsini</h4><p class="text-[10px] text-slate-500 font-bold uppercase">Data Specialist</p></div>
+                </div>
+                <div class="text-[11px] space-y-2 opacity-90 font-medium">
+                    <p>📧 mohamedbouhsini69@gmail.com</p>
+                    <p dir="ltr" class="text-right">📞 0664122355</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="lg:col-span-8 space-y-8">
+            <div class="glass p-8 rounded-[2.5rem] shadow-xl h-[450px] relative">
+                <canvas id="paretoChart"></canvas>
+            </div>
+            
+            <div class="glass rounded-[2.5rem] overflow-hidden shadow-xl">
+                <table class="w-full text-center">
+                    <thead class="bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest">
+                        <tr>
+                            <th id="th-cat" class="p-5">العنصر</th>
+                            <th id="th-val" class="p-5">القيمة</th>
+                            <th id="th-perc" class="p-5">الحصة %</th>
+                            <th id="th-cum" class="p-5">التراكمي %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script>
+    const i18n = {
+        ar: { input: "إدخال البيانات", cat: "الفئة", val: "القيمة", perc: "الحصة %", cum: "التراكمي %", dir: "rtl", font: "cairo" },
+        en: { input: "Data Entry", cat: "Category", val: "Value", perc: "Share %", cum: "Cumulative %", dir: "ltr", font: "inter" },
+        fr: { input: "Données", cat: "Catégorie", val: "Valeur", perc: "Part %", cum: "Cumulé %", dir: "ltr", font: "inter" }
+    };
+
+    let chartInstance = null;
+    let lang = localStorage.getItem('p-lang') || 'ar';
+    let globalData = [];
+
+    function changeLanguage(l) {
+        lang = l; localStorage.setItem('p-lang', l);
+        const t = i18n[l];
+        document.getElementById('mainHtml').dir = t.dir;
+        document.body.style.fontFamily = t.font === 'cairo' ? "'Cairo', sans-serif" : "'Inter', sans-serif";
+        document.getElementById('txt-input-title').innerText = t.input;
+        document.getElementById('th-cat').innerText = t.cat;
+        document.getElementById('th-val').innerText = t.val;
+        document.getElementById('th-perc').innerText = t.perc;
+        document.getElementById('th-cum').innerText = t.cum;
+        if(chartInstance) processData();
+    }
+
+    function toggleDarkMode() {
+        document.documentElement.classList.toggle('dark');
+        localStorage.setItem('p-dark', document.documentElement.classList.contains('dark'));
+        if(chartInstance) processData();
+    }
+
+    window.onload = () => {
+        changeLanguage(lang);
+        document.getElementById('langSwitcher').value = lang;
+        if(localStorage.getItem('p-dark') === 'true') document.documentElement.classList.add('dark');
+        const saved = JSON.parse(localStorage.getItem('p-data'));
+        if(saved) saved.forEach(d => addRow(d.name, d.value));
+        else for(let i=0; i<4; i++) addRow();
+        processData();
+    };
+
+    function addRow(n="", v="") {
+        const div = document.createElement('div');
+        div.className = "flex gap-2 bg-white/50 dark:bg-slate-900/40 p-3 rounded-xl border border-white/20 shadow-sm";
+        div.innerHTML = `<input type="text" oninput="save()" value="${n}" class="name-in w-2/3 bg-transparent border-none text-sm font-bold focus:ring-0" placeholder="..."><input type="number" oninput="save()" value="${v}" class="val-in w-1/3 bg-white dark:bg-slate-800 rounded-lg border-none p-2 text-center font-mono text-sm font-bold text-indigo-600 shadow-inner" placeholder="0"><button onclick="this.parentElement.remove();save();" class="text-rose-400 font-bold px-1">✕</button>`;
+        document.getElementById('input-container').appendChild(div);
+    }
+
+    function save() {
+        const d = Array.from(document.querySelectorAll('.name-in')).map((n, i) => ({ name: n.value, value: document.querySelectorAll('.val-in')[i].value }));
+        localStorage.setItem('p-data', JSON.stringify(d));
+    }
+
+    function processData() {
+        const names = Array.from(document.querySelectorAll('.name-in')).map(i => i.value || "-");
+        const vals = Array.from(document.querySelectorAll('.val-in')).map(i => parseFloat(i.value) || 0);
+        let data = names.map((name, i) => ({ name, value: vals[i] })).filter(d => d.value > 0).sort((a,b) => b.value - a.value);
+        if(!data.length) return;
+        
+        const total = data.reduce((s, x) => s + x.value, 0);
+        let sum = 0;
+        globalData = data.map(d => { sum += d.value; return { ...d, p: (d.value/total*100).toFixed(1), c: (sum/total*100).toFixed(1) } });
+        
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('table-body').innerHTML = globalData.map(d => `
+            <tr class="hover:bg-indigo-50/50 transition">
+                <td class="p-4 text-sm font-bold">${d.name}</td>
+                <td class="p-4 font-mono font-bold text-indigo-600">${d.value}</td>
+                <td class="p-4 text-xs text-slate-400">${d.p}%</td>
+                <td class="p-4"><span class="px-3 py-1 rounded-full text-[10px] font-black ${d.c <= 80 ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'}">${d.c}%</span></td>
+            </tr>`).join('');
+
+        const ctx = document.getElementById('paretoChart').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            data: {
+                labels: globalData.map(d => d.name),
+                datasets: [
+                    { type: 'line', data: globalData.map(d => d.c), borderColor: '#f43f5e', borderWidth: 4, yAxisID: 'y2', tension: 0.4 },
+                    { type: 'bar', data: globalData.map(d => d.value), backgroundColor: globalData.map(d => d.c <= 80 ? '#6366f1' : '#cbd5e1'), borderRadius: 10, yAxisID: 'y1' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+
+    async function exportFullReport() {
+        if (!globalData.length) return alert("لا توجد بيانات لتصديرها");
+        
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet('Pareto Report');
+
+        // التنسيق الجمالي لـ Excel
+        sheet.mergeCells('A1:D1');
+        const header = sheet.getCell('A1');
+        header.value = 'Mohamed Bouhsini - Pareto Analysis';
+        header.font = { size: 16, bold: true, color: { argb: 'FFFFFFFF' } };
+        header.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4F46E5' } };
+        header.alignment = { horizontal: 'center' };
+
+        sheet.getRow(3).values = [i18n[lang].cat, i18n[lang].val, i18n[lang].perc, i18n[lang].cum];
+        sheet.getRow(3).font = { bold: true };
+        sheet.getRow(3).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+
+        globalData.forEach((d, i) => {
+            sheet.addRow([d.name, d.value, d.p + '%', d.c + '%']);
+        });
+
+        // إضافة الرسم البياني كصورة
+        const chartImg = document.getElementById('paretoChart').toDataURL('image/png');
+        const imgId = workbook.addImage({ base64: chartImg, extension: 'png' });
+        sheet.addImage(imgId, { tl: { col: 5, row: 2 }, ext: { width: 500, height: 350 } });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        saveAs(new Blob([buffer]), `Pareto_Report_Bouhsini.xlsx`);
+    }
+
+    function loadSampleData() {
+        const s = [{n:"Machine Down", v:150}, {n:"Delay", v:90}, {n:"Waste", v:45}, {n:"Other", v:15}];
+        document.getElementById('input-container').innerHTML = "";
+        s.forEach(x => addRow(x.n, x.v));
+        save(); processData();
+    }
+</script>
+</body>
+</html>
